@@ -1,81 +1,178 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+
+import { useMemo, useState } from "react";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  useReactTable,
+  getCoreRowModel,
+  getExpandedRowModel,
+  flexRender,
+  ColumnDef,
+  ExpandedState,
+} from "@tanstack/react-table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { type ClassMetrics, pct, getMetricColor } from "@/lib/metrics";
-import { ChevronDown } from "lucide-react";
+import { Table, ChevronRight, ChevronDown } from "lucide-react";
 
 interface ResultsTableProps {
   results: ClassMetrics[];
   total: number;
-  openDetails: Record<string, boolean>;
-  onToggleDetail: (key: string) => void;
+  classes: string[];
+  matrix: number[][];
 }
 
-function DetailPanel({
-  children,
-  open,
+function SubConfusionMatrix({
+  classIndex,
+  classes,
+  matrix,
+  result,
+  total,
 }: {
-  children: React.ReactNode;
-  open: boolean;
+  classIndex: number;
+  classes: string[];
+  matrix: number[][];
+  result: ClassMetrics & { total: number };
+  total: number;
 }) {
-  if (!open) return null;
+  const i = classIndex;
+  const n = classes.length;
+
+  const getCellType = (row: number, col: number): "tp" | "fn" | "fp" | "tn" => {
+    if (row === i && col === i) return "tp";
+    if (row === i && col !== i) return "fn";
+    if (row !== i && col === i) return "fp";
+    return "tn";
+  };
+
+  const cellColors: Record<string, string> = {
+    tp: "bg-green-500/20 border-green-500 text-green-700 dark:text-green-400",
+    fn: "bg-amber-500/20 border-amber-500 text-amber-700 dark:text-amber-400",
+    fp: "bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-400",
+    tn: "bg-muted border-border text-muted-foreground",
+  };
+
+  const cellLabels: Record<string, string> = {
+    tp: "TP",
+    fn: "FN",
+    fp: "FP",
+    tn: "TN",
+  };
+
   return (
-    <TableRow>
-      <TableCell colSpan={9} className="p-0">
-        <div className="p-4 bg-accent/30 border-t border-border text-sm leading-relaxed animate-in fade-in-0 slide-in-from-top-1 duration-200">
-          {children}
+    <div className="space-y-4 p-4 bg-accent/30 rounded-lg">
+      <div className="text-sm font-semibold text-muted-foreground">
+        Sub-matrix breakdown for{" "}
+        <span className="text-foreground">{classes[i]}</span>
+      </div>
+
+      {/* Sub-matrix table */}
+      <div className="overflow-x-auto">
+        <table className="text-sm border-collapse min-w-full">
+          <thead>
+            <tr>
+              <th className="p-2"></th>
+              <th
+                colSpan={n}
+                className="text-center p-2 text-xs text-muted-foreground"
+              >
+                Predicted
+              </th>
+            </tr>
+            <tr>
+              <th className="p-2 text-xs font-medium">Actual ↓</th>
+              {classes.map((cls, j) => (
+                <th key={j} className="p-2 text-xs font-medium text-center">
+                  {cls}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map((row, ri) => (
+              <tr key={ri}>
+                <td className="p-2 text-xs font-medium">{classes[ri]}</td>
+                {row.map((val, ci) => {
+                  const type = getCellType(ri, ci);
+                  return (
+                    <td
+                      key={ci}
+                      className={cn(
+                        "p-2 text-center border border-dashed",
+                        cellColors[type]
+                      )}
+                    >
+                      <div className="font-mono text-sm font-bold">{val}</div>
+                      <div className="text-xs opacity-70">{cellLabels[type]}</div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Formulas */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div>
+          <div className="font-semibold mb-1">TP = {result.TP}</div>
+          <div className="bg-muted p-2 rounded font-mono">
+            diagonal cell ({classes[i]})
+          </div>
         </div>
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function MetricCell({
-  children,
-  onClick,
-  isOpen,
-  className,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  isOpen: boolean;
-  className?: string;
-}) {
-  return (
-    <TableCell
-      className={cn(
-        "text-center cursor-pointer hover:bg-accent/50 transition-colors",
-        className
-      )}
-      onClick={onClick}
-    >
-      <span className="inline-flex items-center gap-1">
-        {children}
-        <ChevronDown
-          className={cn(
-            "h-3 w-3 text-muted-foreground transition-transform",
-            isOpen && "rotate-180"
-          )}
-        />
-      </span>
-    </TableCell>
-  );
-}
-
-function CalcBlock({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line leading-relaxed">
-      {children}
+        <div>
+          <div className="font-semibold mb-1">TN = {result.TN}</div>
+          <div className="bg-muted p-2 rounded font-mono">
+            {result.total} - {result.TP} - {result.FP} - {result.FN} ={" "}
+            {result.TN}
+          </div>
+        </div>
+        <div>
+          <div className="font-semibold mb-1">FP = {result.FP}</div>
+          <div className="bg-muted p-2 rounded font-mono">
+            {result.fpParts.length
+              ? result.fpParts.join(" + ") + " = " + result.FP
+              : "0 (no false positives)"}
+          </div>
+        </div>
+        <div>
+          <div className="font-semibold mb-1">FN = {result.FN}</div>
+          <div className="bg-muted p-2 rounded font-mono">
+            {result.fnParts.length
+              ? result.fnParts.join(" + ") + " = " + result.FN
+              : "0 (no false negatives)"}
+          </div>
+        </div>
+        <div className="md:col-span-2">
+          <div className="font-semibold mb-1">
+            Precision = {pct(result.precision)}
+          </div>
+          <div className="bg-muted p-2 rounded font-mono">
+            {result.TP} / ({result.TP} + {result.FP}) ={" "}
+            {result.precision.toFixed(4)}
+          </div>
+        </div>
+        <div>
+          <div className="font-semibold mb-1">
+            Recall = {pct(result.recall)}
+          </div>
+          <div className="bg-muted p-2 rounded font-mono">
+            {result.TP} / ({result.TP} + {result.FN}) ={" "}
+            {result.recall.toFixed(4)}
+          </div>
+        </div>
+        <div>
+          <div className="font-semibold mb-1">F1-Score = {pct(result.f1)}</div>
+          <div className="bg-muted p-2 rounded font-mono">
+            2 × ({result.precision.toFixed(3)} × {result.recall.toFixed(3)}) / (
+            {result.precision.toFixed(3)} + {result.recall.toFixed(3)}) ={" "}
+            {result.f1.toFixed(4)}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -83,183 +180,215 @@ function CalcBlock({ children }: { children: React.ReactNode }) {
 export function ResultsTable({
   results,
   total,
-  openDetails,
-  onToggleDetail,
+  classes,
+  matrix,
 }: ResultsTableProps) {
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+
+  // Add total to each result for use in SubConfusionMatrix
+  const dataWithTotal = useMemo(
+    () => results.map((r) => ({ ...r, total })),
+    [results, total]
+  );
+
+  const columns = useMemo<ColumnDef<ClassMetrics & { total: number }>[]>(
+    () => [
+      {
+        id: "expand",
+        header: () => null,
+        cell: ({ row }) => (
+          <button
+            onClick={() => row.toggleExpanded()}
+            className="p-1 hover:bg-accent rounded transition-colors"
+          >
+            {row.getIsExpanded() ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+          </button>
+        ),
+        size: 40,
+      },
+      {
+        accessorKey: "name",
+        header: "Class",
+        cell: ({ getValue }) => (
+          <span className="font-semibold">{getValue() as string}</span>
+        ),
+      },
+      {
+        accessorKey: "TP",
+        header: "TP",
+        cell: ({ getValue }) => (
+          <span className="block text-center font-mono">
+            {getValue() as number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "TN",
+        header: "TN",
+        cell: ({ getValue }) => (
+          <span className="block text-center font-mono">
+            {getValue() as number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "FP",
+        header: "FP",
+        cell: ({ getValue }) => (
+          <span className="block text-center font-mono">
+            {getValue() as number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "FN",
+        header: "FN",
+        cell: ({ getValue }) => (
+          <span className="block text-center font-mono">
+            {getValue() as number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "support",
+        header: "Support",
+        cell: ({ getValue }) => (
+          <span className="block text-center font-mono">
+            {getValue() as number}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "precision",
+        header: "Precision",
+        cell: ({ row }) => (
+          <span
+            className={cn(
+              "block text-center font-mono",
+              getMetricColor(row.original.precision)
+            )}
+          >
+            {pct(row.original.precision)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "recall",
+        header: "Recall",
+        cell: ({ row }) => (
+          <span
+            className={cn(
+              "block text-center font-mono",
+              getMetricColor(row.original.recall)
+            )}
+          >
+            {pct(row.original.recall)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "f1",
+        header: "F1-Score",
+        cell: ({ row }) => (
+          <span
+            className={cn(
+              "block text-center font-mono",
+              getMetricColor(row.original.f1)
+            )}
+          >
+            {pct(row.original.f1)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  const table = useReactTable({
+    data: dataWithTotal,
+    columns,
+    state: { expanded },
+    onExpandedChange: setExpanded,
+    getCoreRowModel: getCoreRowModel(),
+    getExpandedRowModel: getExpandedRowModel(),
+  });
+
   return (
     <Card className="border-border shadow-lg">
       <CardHeader>
         <CardTitle className="text-2xl font-heading font-bold flex items-center gap-2">
-          📊 Detail Per Kelas
+          <Table className="h-6 w-6" />
+          Per-Class Metrics
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Klik sel TP / TN / FP / FN / Precision / Recall / F1 untuk melihat
-          cara perhitungannya.
+          Click on a class row to expand and see detailed sub-matrix breakdown
+          with calculations.
         </p>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="font-semibold">Kelas</TableHead>
-                <TableHead className="text-center font-semibold">TP</TableHead>
-                <TableHead className="text-center font-semibold">TN</TableHead>
-                <TableHead className="text-center font-semibold">FP</TableHead>
-                <TableHead className="text-center font-semibold">FN</TableHead>
-                <TableHead className="text-center font-semibold">
-                  Support
-                </TableHead>
-                <TableHead className="text-center font-semibold">
-                  Precision
-                </TableHead>
-                <TableHead className="text-center font-semibold">
-                  Recall
-                </TableHead>
-                <TableHead className="text-center font-semibold">
-                  F1-Score
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {results.map((r, idx) => {
-                const kTP = `tp_${idx}`;
-                const kTN = `tn_${idx}`;
-                const kFP = `fp_${idx}`;
-                const kFN = `fn_${idx}`;
-                const kP = `p_${idx}`;
-                const kR = `r_${idx}`;
-                const kF1 = `f1_${idx}`;
-
-                return (
-                  <React.Fragment key={idx}>
-                    <TableRow>
-                      <TableCell className="font-semibold">
-                        {r.name}
-                      </TableCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kTP)}
-                        isOpen={!!openDetails[kTP]}
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id} className="border-b">
+                  {headerGroup.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      className="p-2 text-center font-semibold"
+                      style={{ width: header.getSize() }}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => (
+                <React.Fragment key={row.id}>
+                  <tr className="border-b hover:bg-accent/50 cursor-pointer transition-colors" onClick={() => row.toggleExpanded()}>
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className="p-2">
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  {row.getIsExpanded() && (
+                    <tr key={`${row.id}-expanded`} className="border-b transition-all duration-300 ease-in-out">
+                      <td
+                        colSpan={row.getVisibleCells().length}
+                        className="p-0"
                       >
-                        {r.TP}
-                      </MetricCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kTN)}
-                        isOpen={!!openDetails[kTN]}
-                      >
-                        {r.TN}
-                      </MetricCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kFP)}
-                        isOpen={!!openDetails[kFP]}
-                      >
-                        {r.FP}
-                      </MetricCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kFN)}
-                        isOpen={!!openDetails[kFN]}
-                      >
-                        {r.FN}
-                      </MetricCell>
-                      <TableCell className="text-center">
-                        {r.support}
-                      </TableCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kP)}
-                        isOpen={!!openDetails[kP]}
-                        className={getMetricColor(r.precision)}
-                      >
-                        {pct(r.precision)}
-                      </MetricCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kR)}
-                        isOpen={!!openDetails[kR]}
-                        className={getMetricColor(r.recall)}
-                      >
-                        {pct(r.recall)}
-                      </MetricCell>
-                      <MetricCell
-                        onClick={() => onToggleDetail(kF1)}
-                        isOpen={!!openDetails[kF1]}
-                        className={getMetricColor(r.f1)}
-                      >
-                        {pct(r.f1)}
-                      </MetricCell>
-                    </TableRow>
-
-                    <DetailPanel open={!!openDetails[kTP]}>
-                      <strong>TP ({r.name})</strong> = nilai diagonal, actual ={" "}
-                      {r.name} DAN diprediksi = {r.name}.
-                      <CalcBlock>TP = {r.TP}</CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kTN]}>
-                      <strong>TN ({r.name})</strong> = Total sample − TP − FP −
-                      FN (semua sample yang bukan {r.name} dan tidak diprediksi{" "}
-                      {r.name}).
-                      <CalcBlock>
-                        TN = {total} − {r.TP} − {r.FP} − {r.FN} = {r.TN}
-                      </CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kFP]}>
-                      <strong>FP ({r.name})</strong> = sample dari kelas lain
-                      yang salah diprediksi sebagai {r.name} (kolom {r.name},
-                      baris selain {r.name}).
-                      <CalcBlock>
-                        {r.fpParts.length
-                          ? `FP = ${r.fpParts.join(" + ")} = ${r.FP}`
-                          : "FP = 0 (tidak ada kesalahan)"}
-                      </CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kFN]}>
-                      <strong>FN ({r.name})</strong> = sample actual {r.name}{" "}
-                      yang salah diprediksi sebagai kelas lain (baris {r.name},
-                      kolom selain {r.name}).
-                      <CalcBlock>
-                        {r.fnParts.length
-                          ? `FN = ${r.fnParts.join(" + ")} = ${r.FN}`
-                          : "FN = 0 (tidak ada kesalahan)"}
-                      </CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kP]}>
-                      <strong>Precision ({r.name})</strong> = TP / (TP + FP) —
-                      dari semua yang DIPREDIKSI {r.name}, berapa % yang benar.
-                      <CalcBlock>
-                        Precision = {r.TP} / ({r.TP} + {r.FP}) = {r.TP} /{" "}
-                        {r.TP + r.FP} = {r.precision.toFixed(4)} ={" "}
-                        {pct(r.precision)}
-                      </CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kR]}>
-                      <strong>Recall ({r.name})</strong> = TP / (TP + FN) — dari
-                      semua yang ACTUAL {r.name}, berapa % yang berhasil ditebak
-                      benar.
-                      <CalcBlock>
-                        Recall = {r.TP} / ({r.TP} + {r.FN}) = {r.TP} /{" "}
-                        {r.TP + r.FN} = {r.recall.toFixed(4)} = {pct(r.recall)}
-                      </CalcBlock>
-                    </DetailPanel>
-
-                    <DetailPanel open={!!openDetails[kF1]}>
-                      <strong>F1-Score ({r.name})</strong> = 2 × (Precision ×
-                      Recall) / (Precision + Recall) — harmonic mean dari
-                      precision &amp; recall.
-                      <CalcBlock>
-                        {`F1 = 2 × (${r.precision.toFixed(3)} × ${r.recall.toFixed(3)}) / (${r.precision.toFixed(3)} + ${r.recall.toFixed(3)})
-   = 2 × ${(r.precision * r.recall).toFixed(4)} / ${(r.precision + r.recall).toFixed(4)}
-   = ${(2 * r.precision * r.recall).toFixed(4)} / ${(r.precision + r.recall).toFixed(4)}
-   = ${r.f1.toFixed(4)} = ${pct(r.f1)}`}
-                      </CalcBlock>
-                    </DetailPanel>
-                  </React.Fragment>
-                );
-              })}
-            </TableBody>
-          </Table>
+                        <div className="animate-in fade-in-0 transition-all duration-300 ease-in-out">
+                          <SubConfusionMatrix
+                            classIndex={results.findIndex(
+                              (r) => r.name === row.original.name
+                            )}
+                            classes={classes}
+                            matrix={matrix}
+                            result={row.original}
+                            total={total}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
         </div>
       </CardContent>
     </Card>

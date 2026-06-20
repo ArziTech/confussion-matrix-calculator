@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { type SummaryMetrics, pct, pct3 } from "@/lib/metrics";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Target } from "lucide-react";
 
 interface SummaryCardsProps {
   metrics: SummaryMetrics;
@@ -30,14 +30,11 @@ export function SummaryCards({
       value: metrics.accuracy,
       detail: (
         <>
-          <strong>Accuracy</strong> = ΣTP (semua kelas) / Total sample.
+          <strong>Accuracy</strong> = ΣTP (all classes) / Total samples.
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Accuracy = ({metrics.results.map((r) => r.TP).join(" + ")}) /{" "}
-            {metrics.total}
-            {"\n"}         ={" "}
-            {metrics.results.reduce((s, r) => s + r.TP, 0)} / {metrics.total}
-            {"\n"}         = {metrics.accuracy.toFixed(4)} ={" "}
-            {pct(metrics.accuracy)}
+            {`Accuracy = (${metrics.results.map((r) => r.TP).join(" + ")}) / ${metrics.total}
+         = ${metrics.results.reduce((s, r) => s + r.TP, 0)} / ${metrics.total}
+         = ${metrics.accuracy.toFixed(4)} = ${pct(metrics.accuracy)}`}
           </div>
         </>
       ),
@@ -48,19 +45,11 @@ export function SummaryCards({
       value: metrics.macroPrecision,
       detail: (
         <>
-          <strong>Macro Precision</strong> = rata-rata Precision semua kelas
-          (setiap kelas dianggap sama penting).
+          <strong>Macro Precision</strong> = Average Precision across all classes (each class weighted equally).
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Macro Precision = (
-            {metrics.results.map((r) => pct3(r.precision) + "%").join(" + ")}) /{" "}
-            {n}
-            {"\n"}                ={" "}
-            {metrics.results
-              .reduce((s, r) => s + r.precision, 0)
-              .toFixed(4)}{" "}
-            / {n}
-            {"\n"}                = {metrics.macroPrecision.toFixed(4)} ={" "}
-            {pct(metrics.macroPrecision)}
+            {`Macro Precision = (${metrics.results.map((r) => pct3(r.precision) + "%").join(" + ")}) / ${n}
+                = ${metrics.results.reduce((s, r) => s + r.precision, 0).toFixed(4)} / ${n}
+                = ${metrics.macroPrecision.toFixed(4)} = ${pct(metrics.macroPrecision)}`}
           </div>
         </>
       ),
@@ -71,14 +60,11 @@ export function SummaryCards({
       value: metrics.macroRecall,
       detail: (
         <>
-          <strong>Macro Recall</strong> = rata-rata Recall semua kelas.
+          <strong>Macro Recall</strong> = Average Recall across all classes.
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Macro Recall = (
-            {metrics.results.map((r) => pct3(r.recall) + "%").join(" + ")}) / {n}
-            {"\n"}             ={" "}
-            {metrics.results.reduce((s, r) => s + r.recall, 0).toFixed(4)} / {n}
-            {"\n"}             = {metrics.macroRecall.toFixed(4)} ={" "}
-            {pct(metrics.macroRecall)}
+            {`Macro Recall = (${metrics.results.map((r) => pct3(r.recall) + "%").join(" + ")}) / ${n}
+             = ${metrics.results.reduce((s, r) => s + r.recall, 0).toFixed(4)} / ${n}
+             = ${metrics.macroRecall.toFixed(4)} = ${pct(metrics.macroRecall)}`}
           </div>
         </>
       ),
@@ -89,13 +75,11 @@ export function SummaryCards({
       value: metrics.macroF1,
       detail: (
         <>
-          <strong>Macro F1</strong> = rata-rata F1-Score semua kelas.
+          <strong>Macro F1</strong> = Average F1-Score across all classes.
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Macro F1 = (
-            {metrics.results.map((r) => pct3(r.f1) + "%").join(" + ")}) / {n}
-            {"\n"}         ={" "}
-            {metrics.results.reduce((s, r) => s + r.f1, 0).toFixed(4)} / {n}
-            {"\n"}         = {metrics.macroF1.toFixed(4)} = {pct(metrics.macroF1)}
+            {`Macro F1 = (${metrics.results.map((r) => pct3(r.f1) + "%").join(" + ")}) / ${n}
+         = ${metrics.results.reduce((s, r) => s + r.f1, 0).toFixed(4)} / ${n}
+         = ${metrics.macroF1.toFixed(4)} = ${pct(metrics.macroF1)}`}
           </div>
         </>
       ),
@@ -106,27 +90,12 @@ export function SummaryCards({
       value: metrics.weightedPrecision,
       detail: (
         <>
-          <strong>Weighted Precision</strong> = Σ(Precision_kelas ×
-          support_kelas) / Total sample. Kelas dengan sample lebih banyak
-          berpengaruh lebih besar.
+          <strong>Weighted Precision</strong> = Σ(Precision × support) / Total samples. Classes with more samples have greater influence.
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Weighted Precision = (
-            {metrics.results
-              .map((r) => pct3(r.precision) + "%×" + r.support)
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}                    = (
-            {metrics.results
-              .map((r) => (r.precision * r.support).toFixed(2))
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}                    ={" "}
-            {metrics.results
-              .reduce((s, r) => s + r.precision * r.support, 0)
-              .toFixed(2)}{" "}
-            / {metrics.total}
-            {"\n"}                    = {metrics.weightedPrecision.toFixed(4)} ={" "}
-            {pct(metrics.weightedPrecision)}
+            {`Weighted Precision = (${metrics.results.map((r) => pct3(r.precision) + "%×" + r.support).join(" + ")}) / ${metrics.total}
+                    = (${metrics.results.map((r) => (r.precision * r.support).toFixed(2)).join(" + ")}) / ${metrics.total}
+                    = ${metrics.results.reduce((s, r) => s + r.precision * r.support, 0).toFixed(2)} / ${metrics.total}
+                    = ${metrics.weightedPrecision.toFixed(4)} = ${pct(metrics.weightedPrecision)}`}
           </div>
         </>
       ),
@@ -137,27 +106,12 @@ export function SummaryCards({
       value: metrics.weightedRecall,
       detail: (
         <>
-          <strong>Weighted Recall</strong> = Σ(Recall_kelas × support_kelas) /
-          Total sample. (Catatan: nilainya selalu sama dengan Accuracy secara
-          matematis).
+          <strong>Weighted Recall</strong> = Σ(Recall × support) / Total samples. (Note: always equals Accuracy mathematically).
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Weighted Recall = (
-            {metrics.results
-              .map((r) => pct3(r.recall) + "%×" + r.support)
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}                 = (
-            {metrics.results
-              .map((r) => (r.recall * r.support).toFixed(2))
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}                 ={" "}
-            {metrics.results
-              .reduce((s, r) => s + r.recall * r.support, 0)
-              .toFixed(2)}{" "}
-            / {metrics.total}
-            {"\n"}                 = {metrics.weightedRecall.toFixed(4)} ={" "}
-            {pct(metrics.weightedRecall)}
+            {`Weighted Recall = (${metrics.results.map((r) => pct3(r.recall) + "%×" + r.support).join(" + ")}) / ${metrics.total}
+                 = (${metrics.results.map((r) => (r.recall * r.support).toFixed(2)).join(" + ")}) / ${metrics.total}
+                 = ${metrics.results.reduce((s, r) => s + r.recall * r.support, 0).toFixed(2)} / ${metrics.total}
+                 = ${metrics.weightedRecall.toFixed(4)} = ${pct(metrics.weightedRecall)}`}
           </div>
         </>
       ),
@@ -168,26 +122,12 @@ export function SummaryCards({
       value: metrics.weightedF1,
       detail: (
         <>
-          <strong>Weighted F1</strong> = Σ(F1_kelas × support_kelas) / Total
-          sample.
+          <strong>Weighted F1</strong> = Σ(F1 × support) / Total samples.
           <div className="mt-2 p-2 bg-muted rounded font-mono text-xs whitespace-pre-line">
-            Weighted F1 = (
-            {metrics.results
-              .map((r) => pct3(r.f1) + "%×" + r.support)
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}            = (
-            {metrics.results
-              .map((r) => (r.f1 * r.support).toFixed(2))
-              .join(" + ")}
-            ) / {metrics.total}
-            {"\n"}            ={" "}
-            {metrics.results
-              .reduce((s, r) => s + r.f1 * r.support, 0)
-              .toFixed(2)}{" "}
-            / {metrics.total}
-            {"\n"}            = {metrics.weightedF1.toFixed(4)} ={" "}
-            {pct(metrics.weightedF1)}
+            {`Weighted F1 = (${metrics.results.map((r) => pct3(r.f1) + "%×" + r.support).join(" + ")}) / ${metrics.total}
+            = (${metrics.results.map((r) => (r.f1 * r.support).toFixed(2)).join(" + ")}) / ${metrics.total}
+            = ${metrics.results.reduce((s, r) => s + r.f1 * r.support, 0).toFixed(2)} / ${metrics.total}
+            = ${metrics.weightedF1.toFixed(4)} = ${pct(metrics.weightedF1)}`}
           </div>
         </>
       ),
@@ -198,11 +138,9 @@ export function SummaryCards({
     <Card className="border-border shadow-lg">
       <CardHeader>
         <CardTitle className="text-2xl font-heading font-bold flex items-center gap-2">
-          🎯 Ringkasan Satu Angka
+          <Target className="h-6 w-6" />
+          Summary Metrics
         </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Klik tiap kotak untuk melihat rincian perhitungannya.
-        </p>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

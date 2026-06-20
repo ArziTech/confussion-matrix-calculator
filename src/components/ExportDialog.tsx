@@ -52,16 +52,15 @@ export function ExportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Download className="h-5 w-5" />
-            Simpan ke Excel
+            Export to Excel
           </DialogTitle>
           <DialogDescription>
-            Masukkan nama file untuk menyimpan hasil confusion matrix ke format
-            Excel.
+            Enter a filename to save the confusion matrix results as an Excel file.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
-            <Label htmlFor="filename">Nama File</Label>
+            <Label htmlFor="filename">Filename</Label>
             <Input
               id="filename"
               value={filename}
@@ -71,15 +70,15 @@ export function ExportDialog({
               autoFocus
             />
             <p className="text-xs text-muted-foreground">
-              File akan disimpan sebagai: <strong>{filename}.xlsx</strong>
+              File will be saved as: <strong>{filename}.xlsx</strong>
             </p>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Batal
+            Cancel
           </Button>
-          <Button onClick={handleExport}>Simpan Excel</Button>
+          <Button onClick={handleExport}>Export Excel</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

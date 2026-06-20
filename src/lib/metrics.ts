@@ -43,11 +43,11 @@ export function computeMetrics(
       if (j !== i) {
         FN += matrix[i][j];
         fnParts.push(
-          `${matrix[i][j]} (actual ${classes[i]} → diprediksi ${classes[j]})`
+          `${matrix[i][j]} (actual ${classes[i]} → predicted ${classes[j]})`
         );
         FP += matrix[j][i];
         fpParts.push(
-          `${matrix[j][i]} (actual ${classes[j]} → diprediksi ${classes[i]})`
+          `${matrix[j][i]} (actual ${classes[j]} → predicted ${classes[i]})`
         );
       }
     }

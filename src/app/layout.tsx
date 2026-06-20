@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Confusion Matrix Calculator",
   description:
-    "Input confusion matrix dan hitung otomatis TP, TN, FP, FN, Accuracy, Precision, Recall, F1-Score (Macro & Weighted).",
+    "Input a confusion matrix and automatically compute TP, TN, FP, FN, Accuracy, Precision, Recall, and F1-Score (Macro & Weighted).",
 };
 
 export default function RootLayout({
@@ -34,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="id"
+      lang="en"
       className={cn(
         "h-full antialiased",
         inter.variable,

@@ -2,14 +2,21 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ConfusionMatrix } from "@/components/ConfusionMatrix";
 import { ResultsTable } from "@/components/ResultsTable";
 import { SummaryCards } from "@/components/SummaryCards";
 import { ExportDialog } from "@/components/ExportDialog";
 import { computeMetrics } from "@/lib/metrics";
 
-const EXAMPLE_CLASSES = ["Parah", "Sedang", "Sehat"];
+const EXAMPLE_CLASSES = ["Severe", "Moderate", "Healthy"];
 const EXAMPLE_MATRIX = [
   [88, 1, 0],
   [0, 14, 4],
@@ -23,12 +30,13 @@ export function Calculator() {
   );
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({});
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [showMinClassAlert, setShowMinClassAlert] = useState(false);
 
   const metrics = computeMetrics(classes, matrix);
 
   const handleAddClass = () => {
     const n = classes.length;
-    const newClasses = [...classes, `Kelas${n + 1}`];
+    const newClasses = [...classes, `Class${n + 1}`];
     const newMatrix = matrix.map((row) => [...row, 0]);
     newMatrix.push(new Array(n + 1).fill(0));
     setClasses(newClasses);
@@ -37,7 +45,7 @@ export function Calculator() {
 
   const handleRemoveClass = () => {
     if (classes.length <= 2) {
-      alert("Minimal 2 kelas diperlukan.");
+      setShowMinClassAlert(true);
       return;
     }
     const newClasses = classes.slice(0, -1);
@@ -61,7 +69,7 @@ export function Calculator() {
 
   const handleUpdateLabel = (index: number, value: string) => {
     const newClasses = [...classes];
-    newClasses[index] = value || `Kelas${index + 1}`;
+    newClasses[index] = value || `Class${index + 1}`;
     setClasses(newClasses);
   };
 
@@ -90,25 +98,14 @@ export function Calculator() {
         onReset={handleReset}
         onUpdateLabel={handleUpdateLabel}
         onUpdateCell={handleUpdateCell}
+        onExport={() => setExportDialogOpen(true)}
       />
-
-      <div className="flex justify-end">
-        <Button
-          onClick={() => setExportDialogOpen(true)}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-        >
-          <Download className="h-4 w-4" />
-          Simpan ke Excel
-        </Button>
-      </div>
 
       <ResultsTable
         results={metrics.results}
         total={metrics.total}
-        openDetails={openDetails}
-        onToggleDetail={handleToggleDetail}
+        classes={classes}
+        matrix={matrix}
       />
 
       <SummaryCards
@@ -124,6 +121,20 @@ export function Calculator() {
         matrix={matrix}
         metrics={metrics}
       />
+
+      <Dialog open={showMinClassAlert} onOpenChange={setShowMinClassAlert}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Cannot Remove Class</DialogTitle>
+            <DialogDescription>
+              At least 2 classes are required to calculate the confusion matrix.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setShowMinClassAlert(false)}>OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

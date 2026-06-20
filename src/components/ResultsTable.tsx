@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -131,7 +132,7 @@ export function ResultsTable({
                 const kF1 = `f1_${idx}`;
 
                 return (
-                  <tbody key={idx}>
+                  <React.Fragment key={idx}>
                     <TableRow>
                       <TableCell className="font-semibold">
                         {r.name}
@@ -254,7 +255,7 @@ export function ResultsTable({
    = ${r.f1.toFixed(4)} = ${pct(r.f1)}`}
                       </CalcBlock>
                     </DetailPanel>
-                  </tbody>
+                  </React.Fragment>
                 );
               })}
             </TableBody>

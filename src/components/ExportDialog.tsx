@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Download } from "lucide-react";
 import { exportToExcel } from "@/lib/excel-export";
-import { computeMetrics, type SummaryMetrics } from "@/lib/metrics";
+import { type SummaryMetrics } from "@/lib/metrics";
 
 interface ExportDialogProps {
   open: boolean;

@@ -1,5 +1,11 @@
 import { Calculator } from "@/components/Calculator";
 
+import { Suspense } from "react";
+
 export default function Home() {
-  return <Calculator />;
+  return (
+    <Suspense fallback={null}>
+      <Calculator />
+    </Suspense>
+  );
 }

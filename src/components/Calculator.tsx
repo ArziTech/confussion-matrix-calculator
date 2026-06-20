@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,10 +25,20 @@ const EXAMPLE_MATRIX = [
 ];
 
 export function Calculator() {
-  const [classes, setClasses] = useState<string[]>([...EXAMPLE_CLASSES]);
-  const [matrix, setMatrix] = useState<number[][]>(
-    EXAMPLE_MATRIX.map((row) => [...row])
-  );
+  const [classes, setClasses] = useQueryState<string[]>("classes", {
+    defaultValue: EXAMPLE_CLASSES,
+    parse: (v) => {
+      try { return JSON.parse(v); } catch { return EXAMPLE_CLASSES; }
+    },
+    serialize: (v) => JSON.stringify(v),
+  });
+  const [matrix, setMatrix] = useQueryState<number[][]>("matrix", {
+    defaultValue: EXAMPLE_MATRIX,
+    parse: (v) => {
+      try { return JSON.parse(v); } catch { return EXAMPLE_MATRIX; }
+    },
+    serialize: (v) => JSON.stringify(v),
+  });
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({});
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [showMinClassAlert, setShowMinClassAlert] = useState(false);

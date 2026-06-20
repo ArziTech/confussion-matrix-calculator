@@ -27,6 +27,8 @@ export const metadata: Metadata = {
     "Input a confusion matrix and automatically compute TP, TN, FP, FN, Accuracy, Precision, Recall, and F1-Score (Macro & Weighted).",
 };
 
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -43,7 +45,7 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        {children}
+        <NuqsAdapter>{children}</NuqsAdapter>
       </body>
     </html>
   );
